@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Método de Transporte · Solucionador paso a paso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#071634; --azul:#15468C; --celeste:#5BC2E7; --tarjeta:#F1F8FC; --texto:#0B1F4D; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:Inter, system-ui, sans-serif; color:var(--texto); background:#fff; }
+  header { background:linear-gradient(135deg,#071634,#0B1F4D 40%,#15468C 75%,#2E8FD0); color:#fff; padding:40px 24px 32px; }
+  header h1 { font-family:Montserrat, sans-serif; font-weight:900; margin:0 0 6px; font-size:clamp(26px,4vw,40px); }
+  header p { margin:0; opacity:.85; }
+  main { max-width:1000px; margin:0 auto; padding:24px; }
+  .etiqueta { font-size:12px; letter-spacing:.18em; text-transform:uppercase; font-weight:600; color:var(--azul);
+              border-left:4px solid var(--celeste); padding-left:10px; margin:28px 0 12px; }
+  .tarjeta { background:var(--tarjeta); border-radius:14px; padding:18px; }
+  .controles { display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+  label { font-size:13px; font-weight:600; display:block; margin-bottom:4px; }
+  input[type=number], select { padding:8px 10px; border:1px solid #c9dcea; border-radius:8px; font:inherit; width:90px; }
+  select { width:auto; }
+  button { background:var(--azul); color:#fff; border:0; border-radius:8px; padding:10px 16px; font:600 14px Inter, sans-serif; cursor:pointer; }
+  button.sec { background:#fff; color:var(--azul); border:1px solid var(--azul); }
+  button:hover { filter:brightness(1.1); }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; margin:8px 0; }
+  th, td { border:1px solid #c9dcea; padding:6px 8px; text-align:center; min-width:64px; background:#fff; }
+  th { background:var(--navy); color:#fff; font-weight:600; font-size:13px; }
+  td input { width:60px; border:0; text-align:center; font:inherit; background:transparent; }
+  td.asig { background:#dff3fb; font-weight:600; }
+  td.entra { outline:3px solid #2E8FD0; outline-offset:-3px; }
+  td.sale { outline:3px dashed #c0392b; outline-offset:-3px; }
+  td .costo { display:block; font-size:11px; color:#6b7c99; }
+  td .red { display:block; font-size:11px; color:#2E8FD0; }
+  .ficticio { color:#6b7c99; font-style:italic; }
+  .resultado { font-family:Montserrat, sans-serif; font-weight:900; font-size:28px; color:var(--azul); }
+  .nota { font-size:13px; color:#4a5a78; }
+  footer { text-align:center; font-size:12px; color:#6b7c99; padding:30px; }
+  footer a { color:var(--azul); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Método de Transporte</h1>
+  <p>Solucionador paso a paso: Esquina Noroeste, Costo Mínimo, Vogel y optimización con MODI</p>
+</header>
+<main>
+  <div class="etiqueta">1 · Tamaño del problema</div>
+  <div class="tarjeta controles">
+    <div><label for="m">Orígenes</label><input type="number" id="m" min="1" max="10" value="3"></div>
+    <div><label for="n">Destinos</label><input type="number" id="n" min="1" max="10" value="4"></div>
+    <button class="sec" onclick="crearTabla()">Crear tabla</button>
+    <button class="sec" onclick="cargarEjemplo()">Cargar ejemplo</button>
+  </div>
+
+  <div class="etiqueta">2 · Costos, oferta y demanda</div>
+  <div class="tarjeta scroll" id="entrada"></div>
+
+  <div class="etiqueta">3 · Método inicial</div>
+  <div class="tarjeta controles">
+    <div><label for="metodo">Método</label>
+      <select id="metodo">
+        <option value="noroeste">Esquina Noroeste</option>
+        <option value="minimo">Costo Mínimo</option>
+        <option value="vogel" selected>Aproximación de Vogel (VAM)</option>
+      </select>
+    </div>
+    <button onclick="resolverProblema()">Resolver</button>
+  </div>
+
+  <div id="salida"></div>
+</main>
+<footer>
+  Proyecto de código abierto (licencia MIT) para la enseñanza de Investigación de Operaciones.<br>
+  Hecho por José Luis Salazar Correa · TecNM campus Nuevo Laredo
+</footer>
+
+<script src="solver.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+function crearTabla(datos) {
+  const m = +$("m").value, n = +$("n").value;
+  let h = "<table><tr><th></th>";
+  for (let j = 0; j < n; j++) h += `<th>D${j + 1}</th>`;
+  h += "<th>Oferta</th></tr>";
+  for (let i = 0; i < m; i++) {
+    h += `<tr><th>O${i + 1}</th>`;
+    for (let j = 0; j < n; j++) h += `<td><input type="number" id="c${i}_${j}" value="${datos ? datos.c[i][j] : 0}"></td>`;
+    h += `<td><input type="number" id="o${i}" value="${datos ? datos.o[i] : 0}"></td></tr>`;
+  }
+  h += "<tr><th>Demanda</th>";
+  for (let j = 0; j < n; j++) h += `<td><input type="number" id="d${j}" value="${datos ? datos.d[j] : 0}"></td>`;
+  h += "<td></td></tr></table>";
+  $("entrada").innerHTML = h;
+}
+
+function cargarEjemplo() {
+  $("m").value = 3; $("n").value = 4;
+  crearTabla({ c: [[19,30,50,10],[70,30,40,60],[40,8,70,20]], o: [7,9,18], d: [5,8,7,14] });
+}
+
+function leer() {
+  const m = +$("m").value, n = +$("n").value;
+  const c = [], o = [], d = [];
+  for (let i = 0; i < m; i++) { c.push([]); for (let j = 0; j < n; j++) c[i].push(+$(`c${i}_${j}`).value || 0); o.push(+$(`o${i}`).value || 0); }
+  for (let j = 0; j < n; j++) d.push(+$(`d${j}`).value || 0);
+  return { c, o, d };
+}
+
+function tablaPaso(R, paso) {
+  const m = R.oferta.length, n = R.demanda.length;
+  const nomF = i => (R.ficticio === "origen" && i === m - 1) ? '<span class="ficticio">Ficticio</span>' : "O" + (i + 1);
+  const nomC = j => (R.ficticio === "destino" && j === n - 1) ? '<span class="ficticio">Ficticio</span>' : "D" + (j + 1);
+  let h = '<div class="scroll"><table><tr><th></th>';
+  for (let j = 0; j < n; j++) h += `<th>${nomC(j)}</th>`;
+  h += "<th>Oferta</th>" + (paso.u ? "<th>u</th>" : "") + "</tr>";
+  for (let i = 0; i < m; i++) {
+    h += `<tr><th>${nomF(i)}</th>`;
+    for (let j = 0; j < n; j++) {
+      const cls = [paso.base[i][j] ? "asig" : "",
+        paso.entra && paso.entra[0] === i && paso.entra[1] === j ? "entra" : "",
+        paso.sale && paso.sale[0] === i && paso.sale[1] === j ? "sale" : ""].join(" ");
+      const red = paso.reducidos && paso.reducidos[i][j] !== null ? `<span class="red">Δ ${paso.reducidos[i][j]}</span>` : "";
+      h += `<td class="${cls}"><span class="costo">c = ${R.costos[i][j]}</span>${paso.base[i][j] ? paso.x[i][j] : ""}${red}</td>`;
+    }
+    h += `<td>${R.oferta[i]}</td>` + (paso.u ? `<td>${paso.u[i]}</td>` : "") + "</tr>";
+  }
+  h += "<tr><th>Demanda</th>";
+  for (let j = 0; j < n; j++) h += `<td>${R.demanda[j]}</td>`;
+  h += "<td></td>" + (paso.u ? "<td></td>" : "") + "</tr>";
+  if (paso.v) { h += "<tr><th>v</th>"; for (let j = 0; j < n; j++) h += `<td>${paso.v[j]}</td>`; h += "<td></td><td></td></tr>"; }
+  return h + "</table></div>";
+}
+
+function resolverProblema() {
+  const { c, o, d } = leer();
+  const R = Transporte.resolver(c, o, d, $("metodo").value);
+  let h = "";
+  if (R.ficticio) h += `<p class="nota">El problema no estaba balanceado: se agregó un <b>${R.ficticio} ficticio</b> con costo 0.</p>`;
+  R.pasos.forEach(p => {
+    h += `<div class="etiqueta">${p.titulo}</div><div class="tarjeta">${tablaPaso(R, p)}<p>Costo total: <b>${p.costo}</b></p>`;
+    if (p.optima) h += '<p class="nota">Todos los costos reducidos (Δ) son ≥ 0: <b>la solución es óptima</b>.</p>';
+    else if (p.entra) h += `<p class="nota">Entra la celda O${p.entra[0] + 1}–D${p.entra[1] + 1} (borde azul), sale O${p.sale[0] + 1}–D${p.sale[1] + 1} (borde rojo punteado). θ = ${p.theta}. Ciclo: ${p.ciclo.map(([i, j], k) => (k % 2 ? "−" : "+") + `(O${i + 1},D${j + 1})`).join(" → ")}</p>`;
+    h += "</div>";
+  });
+  h += `<div class="etiqueta">Resultado</div><div class="tarjeta"><div class="resultado">Costo mínimo: ${R.costo}</div></div>`;
+  $("salida").innerHTML = h;
+}
+
+cargarEjemplo();
+</script>
+</body>
+</html>
